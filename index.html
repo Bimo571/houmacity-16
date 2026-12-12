@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="حومة سيتي16: لعبة عالم مفتوح ثلاثية الأبعاد في حي مستوحى من القصبة بالجزائر العاصمة">
+<title>حومة سيتي16</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+  /* تخطيط: مشهد ثلاثي الأبعاد بملء الشاشة، وفوقه واجهة اللعب، وفوقهما شاشة الانتظار */
+  :root {
+    --bg: #140d09; --ink: #fff3d8; --muted: #d9c3a0; --gold: #f2c14e; --gold-2: #ffdf8a;
+    --green: #1f9d57; --red: #e03a2f; --blue: #2c6bb8; --panel: rgba(24, 14, 8, 0.62); --line: rgba(242, 193, 78, 0.55);
+    --display: 'Reem Kufi', 'Cairo', sans-serif; --body: 'Cairo', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); overflow: hidden; direction: rtl; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* ---------- شاشة الانتظار ---------- */
+  #loader { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: flex; align-items: center; justify-content: center; transition: opacity 1.2s ease, transform 1.2s ease; background: linear-gradient(180deg, #1c2d5a 0%, #6a4a7a 34%, #e08a4a 62%, #f6c477 82%, #f8dca0 100%); }
+  #loader.out { opacity: 0; transform: scale(1.06); pointer-events: none; }
+  #loader .sun { position: absolute; left: 50%; bottom: 26%; width: min(60vmin, 460px); aspect-ratio: 1; border-radius: 50%; transform: translateX(-50%); background: radial-gradient(circle, #fff6d0 0 30%, rgba(255, 214, 120, 0.85) 31% 45%, rgba(255, 170, 80, 0.25) 62%, transparent 72%); filter: blur(1px); animation: sunPulse 6s ease-in-out infinite; }
+  @keyframes sunPulse { 50% { transform: translateX(-50%) scale(1.06); opacity: 0.92; } }
+  #loader svg.sky { position: absolute; inset: auto 0 0 0; width: 100%; height: 56%; }
+  #loader .stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0.7; animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: 0.1; } }
+  #loader .dust i { position: absolute; bottom: -10px; width: 5px; height: 5px; border-radius: 50%; background: rgba(255, 230, 160, 0.7); animation: rise linear infinite; }
+  @keyframes rise { to { transform: translateY(-110vh) translateX(30px); opacity: 0; } }
+  #loader .box { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(92vw, 560px); padding: 0 16px; text-align: center; }
+  #logoWrap { position: relative; width: min(42vmin, 300px); aspect-ratio: 1; }
+  #logoWrap::before { content: ''; position: absolute; inset: -14px; border-radius: 34px; background: conic-gradient(from 0deg, var(--green), var(--gold), var(--red), var(--gold), var(--green)); filter: blur(14px); opacity: 0.8; animation: spin 6s linear infinite; }
+  #logoWrap::after { content: ''; position: absolute; inset: -4px; border-radius: 30px; border: 3px solid rgba(255, 243, 216, 0.9); box-shadow: 0 0 0 6px rgba(20, 13, 9, 0.35); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #logo { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 26px; object-fit: cover; display: block; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); animation: floaty 3.6s ease-in-out infinite; }
+  @keyframes floaty { 50% { transform: translateY(-6px); } }
+  #loader h1 { margin: 10px 0 0; font: 700 clamp(34px, 9vw, 56px)/1.05 var(--display); color: #fff; text-shadow: 0 3px 0 rgba(120, 50, 20, 0.7), 0 8px 24px rgba(0, 0, 0, 0.4); letter-spacing: 0; }
+  #loader h1 b { color: var(--gold-2); font-weight: 700; }
+  #loader .sub { margin: 0; font: 600 clamp(14px, 3.6vw, 18px)/1.4 var(--body); color: #fff6e0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55); }
+  #loader .sub span { display: inline-block; margin: 0 8px; opacity: 0.7; }
+  #loaderBar { width: 100%; margin-top: 8px; }
+  .track { height: 14px; border-radius: 999px; background: rgba(20, 13, 9, 0.55); border: 2px solid rgba(255, 243, 216, 0.7); overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+  #fill { height: 100%; width: 0; border-radius: 999px; background: repeating-linear-gradient(115deg, var(--gold) 0 14px, #ffdf8a 14px 28px); background-size: 40px 100%; animation: stripes 1s linear infinite; }
+  @keyframes stripes { to { background-position: 40px 0; } }
+  #loaderBar.done #fill { background: linear-gradient(90deg, var(--green), #35c47a); animation: none; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-weight: 700; color: #fff6e0; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+  #pct { font-variant-numeric: tabular-nums; font-size: 20px; color: var(--gold-2); }
+  #status { font-size: 15px; }
+  #tip { min-height: 44px; margin: 4px 0 0; padding: 10px 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; line-height: 1.5; color: var(--ink); backdrop-filter: blur(6px); }
+  #tip.in { animation: tipIn 0.6s ease; }
+  @keyframes tipIn { from { opacity: 0; transform: translateY(6px); } }
+  #startBtn { margin-top: 4px; padding: 14px 40px; border: 0; border-radius: 999px; cursor: pointer; font: 900 22px/1 var(--body); color: #2a1604; background: linear-gradient(180deg, #ffe596, var(--gold)); box-shadow: 0 6px 0 #a87a1c, 0 14px 30px rgba(0, 0, 0, 0.4); opacity: 0; transform: translateY(8px) scale(0.96); pointer-events: none; transition: opacity 0.5s, transform 0.5s; }
+  #startBtn.on { opacity: 1; transform: none; pointer-events: auto; animation: btnPulse 1.8s ease-in-out infinite; }
+  #startBtn:active { transform: translateY(4px); box-shadow: 0 2px 0 #a87a1c; }
+  @keyframes btnPulse { 50% { box-shadow: 0 6px 0 #a87a1c, 0 14px 40px rgba(255, 200, 80, 0.7); } }
+  #startBtn:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+  #loader .foot { position: absolute; z-index: 2; bottom: max(10px, env(safe-area-inset-bottom, 0px)); left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255, 243, 216, 0.8); text-shadow: 0 1px 4px #000; }
+
+  /* ---------- واجهة اللعب ---------- */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 1s ease 0.6s; }
+  #hud.on { opacity: 1; }
+  #hud button { pointer-events: auto; }
+  .bar { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 8px; }
+  .rb { width: 44px; height: 44px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: 900 20px/1 var(--body); cursor: pointer; backdrop-filter: blur(6px); display: grid; place-items: center; }
+  .rb:hover { background: rgba(60, 36, 18, 0.8); }
+  .rb:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+  #btnSound svg { width: 22px; height: 22px; fill: currentColor; }
+  #btnSound.off { color: #ff8d80; } #btnSound .x { display: none; } #btnSound.off .x { display: block; }
+  .miniWrap { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); width: 150px; height: 150px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 4px rgba(20, 13, 9, 0.7), 0 10px 24px rgba(0, 0, 0, 0.5); overflow: hidden; }
+  .miniWrap::after { content: 'ش'; position: absolute; top: 5px; left: 50%; transform: translateX(-50%); font: 700 13px var(--display); color: #fff; background: rgba(20, 13, 9, 0.7); border-radius: 8px; padding: 0 6px; }
+  #mini { display: block; }
+  #clock { position: absolute; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 158px); right: max(12px, env(safe-area-inset-right, 0px)); width: 150px; text-align: center; font: 700 15px var(--body); font-variant-numeric: tabular-nums; color: var(--gold-2); text-shadow: 0 2px 6px #000; }
+  #emotes { position: absolute; left: 50%; bottom: max(70px, calc(env(safe-area-inset-bottom, 0px) + 60px)); transform: translate(-50%, 10px); display: flex; gap: 8px; opacity: 0; pointer-events: none; transition: 0.25s; }
+  #emotes.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  #emotes button { pointer-events: auto; position: relative; padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); font: 700 16px var(--body); cursor: pointer; backdrop-filter: blur(6px); }
+  #emotes button i { position: absolute; top: -8px; right: -6px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #2a1604; font: 900 12px/20px var(--body); text-align: center; font-style: normal; }
+  #emotes button:hover, #emotes button.act { background: rgba(120, 80, 20, 0.85); border-color: var(--gold-2); }
+  #btnJump { position: absolute; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(26px, calc(env(safe-area-inset-bottom, 0px) + 18px)); width: 76px; height: 76px; border-radius: 50%; border: 3px solid var(--gold); background: radial-gradient(circle at 35% 30%, rgba(255, 223, 138, 0.9), rgba(200, 140, 30, 0.85)); color: #2a1604; font: 900 18px var(--body); box-shadow: 0 6px 0 #7a5410, 0 12px 24px rgba(0, 0, 0, 0.45); cursor: pointer; }
+  #btnJump:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a5410; }
+  #hud.touch #btnJump { width: 88px; height: 88px; right: 22px; bottom: 40px; }
+  #hud.touch #clock { top: calc(max(12px, env(safe-area-inset-top, 0px)) + 120px); width: 112px; font-size: 13px; }
+  #hud.touch #hint { bottom: max(150px, calc(env(safe-area-inset-bottom, 0px) + 140px)); }
+  #hud.touch #emotes { bottom: max(150px, calc(env(safe-area-inset-bottom, 0px) + 140px)); flex-wrap: wrap; justify-content: center; width: 92vw; }
+  #banner { position: absolute; top: 14%; left: 50%; transform: translate(-50%, -30px) scale(0.9); opacity: 0; max-width: 92vw; padding: 18px clamp(22px, 6vw, 56px) 20px; text-align: center; border-radius: 22px; background: linear-gradient(180deg, rgba(23, 63, 122, 0.94), rgba(12, 38, 83, 0.94)); border: 3px solid var(--gold); box-shadow: 0 0 0 6px rgba(20, 13, 9, 0.5), 0 18px 50px rgba(0, 0, 0, 0.55); transition: opacity 0.9s ease, transform 0.9s cubic-bezier(.2, 1.2, .3, 1); }
+  #banner.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  #banner small { display: block; font: 700 clamp(16px, 4vw, 24px)/1.2 var(--display); color: var(--gold-2); }
+  #banner strong { display: block; font: 700 clamp(30px, 8.5vw, 64px)/1.15 var(--display); color: #fff; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
+  #hint { position: absolute; bottom: max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px)); left: 50%; transform: translate(-50%, 14px); opacity: 0; padding: 10px 20px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(6px); font-weight: 700; font-size: 15px; white-space: nowrap; transition: 0.8s; }
+  #hint.on { opacity: 1; transform: translate(-50%, 0); }
+  .tag, #bubble { position: absolute; left: 0; top: 0; will-change: transform; }
+  .tag { padding: 3px 12px 4px; border-radius: 999px; font: 700 15px/1.3 var(--body); background: rgba(20, 13, 9, 0.7); border: 1.5px solid rgba(255, 243, 216, 0.7); opacity: 0; transition: opacity 0.3s, box-shadow 0.3s, background 0.3s; white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+  #tagA { color: #bfe0ff; } #tagS { color: #ffc9dd; }
+  .tag.speaking { background: rgba(60, 36, 8, 0.85); border-color: var(--gold); box-shadow: 0 0 18px rgba(255, 200, 80, 0.8); }
+  .eq { display: none; gap: 2px; align-items: flex-end; height: 14px; } .tag.speaking .eq { display: flex; }
+  .eq i { width: 3px; background: var(--gold-2); border-radius: 2px; animation: eq 0.6s ease-in-out infinite; } .eq i:nth-child(2) { animation-delay: 0.15s; } .eq i:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes eq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+  #bubble { opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+  #bubble.on { opacity: 1; }
+  #bubble .in { position: relative; padding: 12px 22px 13px; border-radius: 20px; background: #fffaf0; color: #2a1a0c; font: 900 clamp(17px, 4.4vw, 24px)/1.35 var(--body); white-space: nowrap; border: 3px solid #2a1a0c; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); animation: pop 0.45s cubic-bezier(.2, 1.4, .4, 1); }
+  #bubble .in::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 20px; height: 20px; background: #fffaf0; border-right: 3px solid #2a1a0c; border-bottom: 3px solid #2a1a0c; transform: translateX(-50%) rotate(45deg); }
+  @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+  /* عصا التحكم للمس */
+  #joy { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(20, 13, 9, 0.35); border: 2px solid rgba(255, 243, 216, 0.6); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  #joy.on { opacity: 1; }
+  #joyKnob { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe9a8, var(--gold)); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+  #touchHint { display: none; }
+  #hud.touch .miniWrap { width: 112px; height: 112px; } #hud.touch #mini { width: 112px !important; height: 112px !important; }
+  #hud.touch #hint { font-size: 13px; }
+  #help { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(10, 6, 3, 0.7); pointer-events: auto; }
+  #help.on { display: grid; }
+  #help .card { width: min(92vw, 440px); padding: 22px 24px; border-radius: 20px; background: #24160c; border: 2px solid var(--gold); line-height: 1.9; }
+  #help h2 { margin: 0 0 8px; font: 700 28px var(--display); color: var(--gold-2); }
+  #help kbd { padding: 1px 8px; border-radius: 6px; background: #3a2616; border: 1px solid var(--line); font: 700 13px var(--body); }
+  #help p { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+  @media (max-width: 520px) { .miniWrap { width: 112px; height: 112px; } #mini { width: 112px !important; height: 112px !important; } .bar { top: calc(max(12px, env(safe-area-inset-top, 0px)) + 0px); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
+</style>
+
+<style>
+  #quest { position: absolute; top: max(12px, env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -16px); opacity: 0; pointer-events: none; transition: 0.5s; display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-width: 230px; max-width: min(380px, calc(100vw - 340px)); border-radius: 16px; background: var(--panel); border: 1.5px solid #3ff2ff; box-shadow: 0 0 18px rgba(63, 242, 255, 0.35); backdrop-filter: blur(6px); }
+  #quest.on { opacity: 1; transform: translate(-50%, 0); }
+  #quest .qi { font-size: 26px; line-height: 1; }
+  #quest .qt { flex: 1; min-width: 0; line-height: 1.3; }
+  #quest .qt b { display: block; font: 800 14px var(--body); color: #8ff8ff; }
+  #quest .qt span { display: block; font: 600 13px var(--body); color: var(--ink); }
+  #quest em { font: 800 16px var(--body); font-style: normal; color: var(--gold-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #hud.touch #quest { left: 66px; right: 128px; transform: translate(0, -16px); min-width: 0; max-width: none; padding: 6px 10px; }
+  #hud.touch #quest.on { transform: none; }
+  #hud.touch #quest .qt span { font-size: 12px; } #hud.touch #quest .qi { font-size: 22px; }
+  #qTag { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; padding: 4px 12px; border-radius: 999px; background: rgba(8, 40, 44, 0.8); border: 1.5px solid #3ff2ff; color: #d9ffff; font: 800 13px var(--body); white-space: nowrap; text-shadow: 0 1px 4px #000; transition: opacity 0.25s; }
+  #toast { position: absolute; top: 24%; left: 50%; transform: translate(-50%, -20px); opacity: 0; pointer-events: none; padding: 12px 26px; max-width: 90vw; text-align: center; border-radius: 18px; background: linear-gradient(180deg, rgba(10, 50, 54, 0.92), rgba(8, 30, 34, 0.92)); border: 2px solid #3ff2ff; box-shadow: 0 0 30px rgba(63, 242, 255, 0.45); font: 800 clamp(16px, 4.4vw, 22px)/1.4 var(--body); color: #fff; transition: 0.45s; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  #toast small { display: block; font-size: 0.7em; color: #8ff8ff; font-weight: 700; }
+  .credit { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+  .credit .by { font: 700 15px var(--body); color: var(--muted); } .credit .by b { color: var(--gold-2); font-family: var(--display); letter-spacing: 1px; font-size: 20px; }
+  .credit a { display: inline-flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 18px 8px 14px; border-radius: 999px; text-decoration: none; color: #fff; font: 800 17px var(--body); direction: ltr; background: #111; border: 1.5px solid rgba(255, 255, 255, 0.25); box-shadow: -2px -2px 0 #25f4ee, 2px 2px 0 #fe2c55; }
+  .credit a svg { width: 22px; height: 22px; fill: #fff; filter: drop-shadow(-1px -1px 0 #25f4ee) drop-shadow(1px 1px 0 #fe2c55); }
+</style>
+<div id="stage"></div>
+
+<div id="hud">
+  <div class="bar">
+    <button class="rb" id="btnSound" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M4 4l16 16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button>
+    <button class="rb" id="btnHelp" aria-label="المساعدة">؟</button>
+    <button class="rb" id="zoomIn" aria-label="تقريب">+</button>
+    <button class="rb" id="zoomOut" aria-label="تبعيد">−</button>
+    <button class="rb" id="btnEmote" aria-label="تعابير">☺</button>
+    <button class="rb" id="btnTime" aria-label="تغيير الوقت">☀</button>
+  </div>
+  <div class="miniWrap"><canvas id="mini"></canvas></div>
+  <div id="clock">--:--</div>
+  <div id="emotes"><button data-e="wave">تلويح <i>1</i></button><button data-e="dance">رقص <i>2</i></button><button data-e="clap">تصفيق <i>3</i></button><button data-e="sit">جلوس <i>4</i></button></div>
+  <div id="quest"><span class="qi" id="qIcon">📦</span><div class="qt"><b id="qTitle"></b><span id="qSub"></span></div><em id="qDist"></em></div>
+  <div id="qTag"></div>
+  <div id="toast"></div>
+  <button id="btnJump" aria-label="قفز">قفز</button>
+  <div id="banner"><small>مرحبا بك في</small><strong>حومة سيتي16</strong></div>
+  <div class="tag" id="tagA"><span>أحمد</span><span class="eq"><i></i><i></i><i></i></span></div>
+  <div class="tag" id="tagS"><span>سيرين</span><span class="eq"><i></i><i></i><i></i></span></div>
+  <div id="bubble"><div class="in">علاه سميتك ديدين كلاش</div></div>
+  <div id="joy"><div id="joyKnob"></div></div>
+</div>
+
+<div id="help"><div class="card">
+  <h2>التحكم</h2>
+  <div><kbd>W A S D</kbd> أو الأسهم: المشي &nbsp; <kbd>Shift</kbd>: الجري</div>
+  <div>اسحب بالماوس: تدوير الكاميرا 360° &nbsp; العجلة: تقريب وتبعيد</div>
+  <div><kbd>Space</kbd>: قفز &nbsp; <kbd>1</kbd>–<kbd>4</kbd>: تلويح، رقص، تصفيق، جلوس &nbsp; <kbd>T</kbd>: تقديم الوقت 3 ساعات</div>
+  <div><kbd>Q</kbd> <kbd>E</kbd>: تدوير الكاميرا بالكيبورد</div>
+  <div>على الهاتف: عصا المشي بإصبعك في النصف الأيسر، واسحب في اليمين لتدوير الكاميرا، وبإصبعين للتقريب</div>
+  <div>المهام: بعد حديثك مع أحمد وسيرين تظهر مهام توصيل، اتبع العمود المضيء الفيروزي على الخريطة وفي الحي</div>
+  <div class="credit"><div class="by">صممت اللعبة بواسطة <b>BIMO</b></div><a href="https://www.tiktok.com/@bimo2.3" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3a4.3 4.3 0 0 1-3.2-1.5z"/></svg><span>@bimo2.3</span></a></div>
+  <p>اضغط في أي مكان للإغلاق</p>
+</div></div>
+
+<div id="loader">
+  <div class="sun"></div>
+  <div class="stars" id="stars"></div>
+  <svg class="sky" id="skyline" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="dust" id="dust"></div>
+  <div class="box">
+    <div id="logoWrap"><img id="logo" src="img/logo.jpg" alt="Houma City 16"></div>
+    <h1>حومة <b>سيتي16</b></h1>
+    <p class="sub">القصبة <span>•</span> الجزائر العاصمة <span>•</span> عالم مفتوح</p>
+    <div id="loaderBar">
+      <div class="track"><div id="fill"></div></div>
+      <div class="row"><span id="status">جاري التحضير...</span><span id="pct">0%</span></div>
+    </div>
+    <p id="tip"></p>
+    <button id="startBtn" disabled>ادخل الحومة</button>
+  </div>
+  <div class="foot">حومة سيتي16 • الإصدار التجريبي</div>
+</div>
+
+<script>
+  /* رسم أفق القصبة وزينة شاشة الانتظار */
+  (function () {
+    var sv = document.getElementById('skyline'), ns = 'http://www.w3.org/2000/svg', s = 7;
+    function r() { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }
+    function layer(col, base, minH, maxH, minW, maxW, op) {
+      var g = document.createElementNS(ns, 'g'), x = -20; g.setAttribute('fill', col); g.setAttribute('opacity', op);
+      while (x < 1220) {
+        var w = minW + r() * (maxW - minW), h = minH + r() * (maxH - minH), e = document.createElementNS(ns, 'rect');
+        e.setAttribute('x', x); e.setAttribute('y', base - h); e.setAttribute('width', w + 1); e.setAttribute('height', h + 200); g.appendChild(e);
+        var t = r();
+        if (t < 0.2) { var d = document.createElementNS(ns, 'path'); d.setAttribute('d', 'M' + x + ' ' + (base - h) + ' a' + w / 2 + ' ' + w / 2 + ' 0 0 1 ' + w + ' 0z'); g.appendChild(d); }
+        else if (t < 0.28) { var m = document.createElementNS(ns, 'rect'); m.setAttribute('x', x + w * 0.35); m.setAttribute('y', base - h - 60); m.setAttribute('width', w * 0.3); m.setAttribute('height', 60); g.appendChild(m); var c = document.createElementNS(ns, 'path'); c.setAttribute('d', 'M' + (x + w * 0.3) + ' ' + (base - h - 60) + ' l' + w * 0.2 + ' -22 l' + w * 0.2 + ' 22z'); g.appendChild(c); }
+        x += w + r() * 6;
+      }
+      sv.appendChild(g);
+    }
+    layer('#8a4f5a', 250, 40, 120, 30, 70, 0.55);
+    layer('#5a3045', 290, 50, 140, 36, 84, 0.8);
+    layer('#2c1a26', 340, 40, 110, 40, 96, 1);
+    var st = document.getElementById('stars'); for (var i = 0; i < 40; i++) { var e = document.createElement('i'); e.style.left = r() * 100 + '%'; e.style.top = r() * 34 + '%'; e.style.animationDelay = r() * 3 + 's'; st.appendChild(e); }
+    var du = document.getElementById('dust'); for (var j = 0; j < 22; j++) { var q = document.createElement('i'); q.style.left = r() * 100 + '%'; q.style.animationDuration = 8 + r() * 10 + 's'; q.style.animationDelay = -r() * 12 + 's'; q.style.width = q.style.height = 2 + r() * 5 + 'px'; du.appendChild(q); }
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="tex.js"></script>
+<script src="world.js"></script>
+<script src="main.js"></script>
+
+</body>
+</html>
